@@ -5,10 +5,14 @@ license: MIT
 description: Bounded Lottie evaluation into retained Garnet drawings
 dependencies:
   garnet-vector:
-    path: ../vector
+    github: garnet-engine/vector
+    branch: main
   garnet-animation:
-    path: ../animation
+    github: garnet-engine/animation
+    branch: main
   garnet-graphics-signals:
-    path: ../graphics-signals
+    github: garnet-engine/graphics-signals
+    branch: main
   garnet-content:
-    path: ../content
+    github: garnet-engine/content
+    branch: main
