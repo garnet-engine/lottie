@@ -1,0 +1,14 @@
+name: garnet-lottie
+version: 0.1.0
+crystal: ">= 1.19.1"
+license: MIT
+description: Bounded Lottie evaluation into retained Garnet drawings
+dependencies:
+  garnet-vector:
+    path: ../vector
+  garnet-animation:
+    path: ../animation
+  garnet-graphics-signals:
+    path: ../graphics-signals
+  garnet-content:
+    path: ../content
