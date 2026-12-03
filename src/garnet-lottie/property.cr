@@ -151,4 +151,53 @@ module Garnet::Lottie
       @tracks.map(&.sample(time))
     end
   end
+
+  # Variable-length animated numeric array property (used by gradient stops `g.k`).
+  private class VariableProperty
+    @tracks : Array(Animation::Track(Float64))
+
+    def initialize(input : Input, fps : Float64, *, min_count : Int32 = 1)
+      input.only("a k ix nm mn hd")
+      animated = input.optional("a").try(&.number) || 0.0
+      source = input["k"]
+      if animated == 0
+        values = source.array.map(&.number)
+        source.fail("expected at least #{min_count} values") if values.size < min_count
+        @tracks = values.map { |value| Animation::Tracks.float64([Animation::Keyframe.new(0.seconds, value)]) }
+      elsif animated == 1
+        @tracks = parse_keyframes(source, fps, min_count)
+      else
+        input.fail("animation flag must be 0 or 1")
+      end
+    end
+
+    private def parse_keyframes(source : Input, fps : Float64, min_count : Int32) : Array(Animation::Track(Float64))
+      frames = source.array
+      source.fail("empty keyframes") if frames.empty?
+      first_start = frames.first.optional("s") || frames.first.fail("missing keyframe value")
+      dimensions = first_start.array.size
+      first_start.fail("expected at least #{min_count} values") if dimensions < min_count
+      keys = Array(Array(Animation::Keyframe(Float64))).new(dimensions) { [] of Animation::Keyframe(Float64) }
+      previous = -Float64::INFINITY
+      frames.each_with_index do |frame, index|
+        frame.only("t s e i o h n")
+        time_val = frame["t"].number
+        frame.fail("keyframe times must increase") unless time_val > previous
+        previous = time_val
+        start = frame.optional("s") || (index > 0 ? frames[index - 1].optional("e") : nil)
+        frame.fail("missing keyframe value") unless start
+        values = start.array.map(&.number)
+        start.fail("expected #{dimensions} values") unless values.size == dimensions
+        span = frame["t"].span(time_val / fps)
+        dimensions.times do |component|
+          keys[component] << Animation::Keyframe.new(span, values[component], Property.easing(frame, component))
+        end
+      end
+      keys.map { |items| Animation::Tracks.float64(items) }
+    end
+
+    def sample(time : Time::Span) : Array(Float64)
+      @tracks.map(&.sample(time))
+    end
+  end
 end

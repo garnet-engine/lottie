@@ -34,33 +34,18 @@ inherits transforms, not opacity. Documents/players are owner-thread objects;
 returned drawings are immutable. Multiple players may share a document's
 bounded last-pose caches; interleaving them can cause additional extraction.
 
-## Initial profile
+## Supported profile
 
-- Shape/null layers, layer parenting and nested shape groups.
-- Animated position, anchor, scale, rotation and group/layer opacity.
-- Split X/Y transform positions with independently animated scalar tracks,
-  including layer, parent and shape-group transforms; explicit `s:false`
-  vector positions are also accepted. Split positions require both axes and
-  reject Z tracks.
-- Static and animated Bézier paths; animated rectangle/rounded-rectangle and ellipse dimensions.
-- Solid RGBA fills/strokes, nonzero/even-odd fills, stroke caps/joins/miter.
-- Animated stroke dash/gap lengths and offsets, including odd-length patterns.
-- Static/animated scalar, vector and color properties, hold and per-component
-  Bézier easing. RGB channels convert from sRGB to Garnet linear color.
-- Retained geometry across transform changes; unchanged timeline reads reuse
-  the signal snapshot and retained renderer output.
+- Layer types: Shape (`ty: 4`), Null (`ty: 3`), Solid (`ty: 1`) and Precomposition (`ty: 0` referencing `assets` with optional `w`/`h` clipping and `tm` time remapping), plus layer parenting, start offsets (`st`), time stretching (`sr`), blend modes (`bm`) and hidden layers/shapes (`hd: true`).
+- Animated position (combined or split X/Y), anchor, scale, rotation, skew (`sk`/`sa`) and group/layer opacity.
+- Geometry: static and animated Bézier paths (`sh`), rectangles / rounded rectangles (`rc`), ellipses (`el`), Polystars (`sr` stars and polygons with outer/inner roundness), and forward/reversed direction (`d: 1`/`d: 3`).
+- Paints: solid fills (`fl`), solid strokes (`st`), linear and radial/focal gradient fills (`gf`) and gradient strokes (`gs`) with animated RGB + alpha stops, nonzero/even-odd fill rules, stroke caps/joins/miter, animated dash/gap patterns, and paint/group/layer blend modes (`bm`).
+- Shape modifiers: Trim Paths (`tm` simultaneous and individual with animated start/end/offset), Round Corners (`rd`), Merge Paths (`mm` merge/add/subtract/intersect/exclude), and Repeater (`rp` copies/offset/composite/transform/start-end opacity), plus interleaved geometry/paint scopes and outer styles spanning nested groups.
+- Composition masking: animated vector masks (`masksProperties` add/subtract/intersect/invert) and Track Mattes (`tt`/`td`/`tp` alpha, alpha-inverted, luma and luma-inverted).
+- Static/animated scalar, vector, variable-length gradient and color properties with hold and per-component Bézier easing. RGB channels convert from sRGB to Garnet linear color.
+- Retained geometry across transform changes; unchanged timeline reads reuse the signal snapshot and retained renderer output.
 
-Unsupported rendering data raises `ParseError` with a JSON location.
-`ParseError` subclasses `Lottie::Error < Garnet::Error` (it was an
-`ArgumentError` before); nonpositive parse limits raise `ArgumentError`. This
-includes assets/precompositions/images/text, masks/mattes, gradients, trim paths
-and modifiers, blend modes, effects, expressions, auto
-orientation, spatial tangents, 3D, nonzero layer start offsets, time stretching,
-and discontinuous legacy end values. Styles spanning nested groups and
-interleaved geometry/style scopes are rejected. Hidden shapes and reversed
-primitive direction are rejected; hidden layers are supported. Paint colors
-require four channels. Keyframe times must strictly increase. Descriptive
-fields are accepted only where explicitly listed by the parser.
+Unsupported rendering data (such as 3D layers `ddd: 1`, layer effects `ef`, expressions, auto-orientation, spatial tangents, cyclic precomps or malformed/non-boolean flags) raises `ParseError` with a JSON location. `ParseError` subclasses `Lottie::Error < Garnet::Error`; nonpositive parse limits raise `ArgumentError`. Keyframe times must strictly increase. Descriptive fields are accepted only where explicitly listed by the parser.
 
 Stroke dash entries must alternate `d`/`g`, beginning with a dash; one optional
 `o` offset may appear at the end. Values use ordinary scalar tracks. Odd patterns

@@ -166,7 +166,7 @@ describe Garnet::Lottie do
   end
 
   it "reports unsupported shape features at their JSON location" do
-    source = File.read("#{__DIR__}/fixtures/translation.json").sub("\"ty\":\"rc\"", "\"ty\":\"tm\"")
+    source = File.read("#{__DIR__}/fixtures/translation.json").sub("\"ty\":\"rc\"", "\"ty\":\"zz\"")
     expect_raises(Garnet::Lottie::ParseError, "$.layers[0].shapes[0].ty") { Garnet::Lottie::Document.parse(source) }
   end
 
@@ -209,8 +209,8 @@ describe Garnet::Lottie do
     end
   end
 
-  it "rejects unsupported masks, expressions, spatial curves and 3D" do
-    ["masksProperties", "ef", "tt"].each do |key|
+  it "rejects unsupported effects, expressions, spatial curves and 3D" do
+    ["ef", "tt"].each do |key|
       source = lottie_source { |root| root["layers"][0].as_h[key] = JSON::Any.new([] of JSON::Any) }
       expect_raises(Garnet::Lottie::ParseError, "$.layers[0].#{key}") { Garnet::Lottie::Document.parse(source) }
     end
