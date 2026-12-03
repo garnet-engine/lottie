@@ -10,8 +10,8 @@ dependencies:
   garnet-animation:
     github: garnet-engine/animation
     branch: main
-  garnet-graphics-signals:
-    github: garnet-engine/graphics-signals
+  garnet-graphics:
+    github: garnet-engine/graphics
     branch: main
   garnet-content:
     github: garnet-engine/content

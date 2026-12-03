@@ -370,18 +370,63 @@ module Garnet::Lottie
   class Player
     # The clock driving this player. Its `playing?` mirrors `!paused?` until a once-mode player finishes.
     getter timeline : Animation::Timeline
-    # The drawing sampled at the current playhead.
-    getter drawing : Signals::Readable(Graphics::Drawing)
+    @drawing : Graphics::Drawing
+    @sampled_at : UInt64
+    @revision = 0_u64
+    @texture : Graphics::Texture?
+    @texture_key = {0_u64, 0, 0, 0}
+    @texture_renderer : Graphics::DrawingRenderer?
 
-    def initialize(document : Document, mode : Animation::PlaybackMode, *, paused : Bool = false)
+    def initialize(@document : Document, mode : Animation::PlaybackMode, *, paused : Bool = false)
       @timeline = Animation::Timeline.new(document.duration, mode)
-      @drawing = Signals::Computed.new { document.sample(@timeline.time.get) }
+      @drawing = document.sample(@timeline.time)
+      @sampled_at = @timeline.revision
       @timeline.play unless paused
+    end
+
+    # The drawing sampled at the current playhead.
+    #
+    # Pull-based: the player resamples its document only when the timeline's
+    # `Animation::Timeline#revision` changed since the last read, so repeated
+    # reads in one frame return the same drawing.
+    def drawing : Graphics::Drawing
+      refresh
+      @drawing
+    end
+
+    # Increments each time `#drawing` resamples to a new drawing. Hosts can
+    # compare it with a stored value to skip republishing.
+    def revision : UInt64
+      refresh
+      @revision
+    end
+
+    # Renders `#drawing` with *renderer*, reusing the previous texture while
+    # the drawing, renderer, target size and *samples* are unchanged.
+    def render(renderer : Graphics::DrawingRenderer, target : Graphics::RenderTarget, samples : Int32 = 2) : Graphics::Texture
+      key = {revision, target.width, target.height, samples}
+      if (texture = @texture) && key == @texture_key && @texture_renderer.same?(renderer)
+        return texture
+      end
+      texture = renderer.render(drawing, target, samples)
+      @texture = texture
+      @texture_key = key
+      @texture_renderer = renderer
+      texture
     end
 
     # The current playhead.
     def time : Time::Span
-      @timeline.time.get
+      @timeline.time
+    end
+
+    private def refresh : Nil
+      return if @sampled_at == @timeline.revision
+      @sampled_at = @timeline.revision
+      next_drawing = @document.sample(@timeline.time)
+      return if next_drawing.same?(@drawing)
+      @drawing = next_drawing
+      @revision &+= 1
     end
 
     # The composition duration.

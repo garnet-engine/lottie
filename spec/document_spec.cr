@@ -143,13 +143,13 @@ describe Garnet::Lottie do
     document.duration.should eq(1.second)
     document.target.width.should eq(64)
     player = document.instantiate
-    first = player.drawing.get[0].as(Garnet::Graphics::PictureOp)
+    first = player.drawing[0].as(Garnet::Graphics::PictureOp)
     player.timeline.seek(500.milliseconds)
-    middle = player.drawing.get[0].as(Garnet::Graphics::PictureOp)
+    middle = player.drawing[0].as(Garnet::Graphics::PictureOp)
     middle.transform.transform(0_f32, 0_f32)[0].should be_close(16, 0.001)
     middle.content.same?(first.content).should be_true
     player.timeline.seek(0.seconds)
-    player.drawing.get[0].as(Garnet::Graphics::PictureOp).transform.transform(0_f32, 0_f32)[0].should eq(0)
+    player.drawing[0].as(Garnet::Graphics::PictureOp).transform.transform(0_f32, 0_f32)[0].should eq(0)
   end
 
   it "loads from a content source and instantiates players" do
@@ -172,7 +172,13 @@ describe Garnet::Lottie do
 
   it "reuses a sampled drawing until the timeline changes" do
     player = Garnet::Lottie::Document.parse(lottie_source { }).instantiate
-    player.drawing.get.same?(player.drawing.get).should be_true
+    player.drawing.same?(player.drawing).should be_true
+    player.revision.should eq(0_u64)
+    player.timeline.seek(500.milliseconds)
+    middle = player.drawing
+    player.revision.should eq(1_u64)
+    player.drawing.same?(middle).should be_true
+    player.revision.should eq(1_u64)
   end
 
   it "uses exclusive layer out points" do
