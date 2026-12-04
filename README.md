@@ -2,8 +2,8 @@
 
 `garnet-lottie` evaluates a bounded Lottie JSON profile into ordinary retained
 Garnet vector drawings. It uses `garnet-animation` for timing and
-`garnet-graphics-signals` for renderer integration. Parsing does not initialize
-a native evaluator or renderer.
+`garnet-graphics` for drawings and rendering. Parsing does not initialize a
+native evaluator or renderer.
 
 ```crystal
 require "garnet-lottie"
@@ -12,7 +12,7 @@ document = Garnet::Lottie::Document.parse(File.read("animation.json"))
 player = document.instantiate(:loop)
 player.timeline.play
 player.timeline.advance(delta_time)
-texture = renderer.render(player.drawing, document.target)
+texture = player.render(renderer, document.target)
 
 # Explicit evaluation without a player:
 drawing = document.sample(500.milliseconds)
@@ -25,6 +25,11 @@ Effekseer and model assets; `Document#player` is deprecated in its favour.
 Requiring the shard registers a default `"lottie"` importer
 (`Garnet::Content::Importer.defaults`). Lottie files are plain `.json`, so it
 claims no extension: track them with `database.track(path, "lottie")`.
+
+`Player#drawing` is pull-based: it resamples the document only when the
+timeline's `revision` moved, and `Player#revision` increments when the drawing
+changes, so hosts can skip republishing. `Player#render` reuses the previous
+texture while the revision, renderer, target size and sample count match.
 
 Players expose the existing timeline's seek, pause, once, loop and ping-pong
 controls. Backward seeks sample deterministically. Time is relative to the

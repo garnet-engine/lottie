@@ -8,7 +8,7 @@ player.timeline.play
 
 4.times do
   player.timeline.advance(250.milliseconds)
-  drawing = player.drawing.get
-  puts "time=#{player.timeline.time.get.total_seconds}s operations=#{drawing.size}"
-  # In a host's frame loop: renderer.render(player.drawing, document.target)
+  drawing = player.drawing
+  puts "time=#{player.timeline.time.total_seconds}s operations=#{drawing.size}"
+  # In a host's frame loop: player.render(renderer, document.target)
 end

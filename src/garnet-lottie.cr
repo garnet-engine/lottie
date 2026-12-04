@@ -2,7 +2,7 @@ require "json"
 require "garnet-content"
 require "garnet-vector"
 require "garnet-animation"
-require "garnet-graphics-signals"
+require "garnet-graphics"
 require "./garnet-lottie/*"
 
 # Lottie files are plain `.json`, so the default claims no extension: track
